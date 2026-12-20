@@ -693,10 +693,16 @@ body.modal-abierto{overflow:hidden}
 .ir-progreso p{margin-top:8px;max-width:640px;color:#B4B7BE;font-size:15px;line-height:1.55}
 .ir-progreso .pill{flex-shrink:0;white-space:nowrap}
 .ir-progreso[aria-expanded="true"]{border-color:rgba(232,26,64,.45)}
-.seccion-progreso{margin-top:20px;scroll-margin-top:90px}
-.seccion-progreso[hidden]{display:none !important}
-.seccion-progreso:not([hidden]) .progreso{animation:aparece-progreso .5s cubic-bezier(.2,.7,.2,1)}
+/* Vista a pantalla completa, como el visor 3D: la página de atrás no se desplaza */
+body.progreso-abierto{overflow:hidden}
+body.progreso-abierto .nav ul{visibility:hidden}
+.vista-progreso{position:fixed;inset:0;z-index:35;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:clamp(92px,12vh,120px) var(--pad) 48px}
+.vista-progreso[hidden]{display:none !important}
+.vista-progreso:not([hidden]){animation:aparece-vista .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes aparece-vista{from{opacity:0}to{opacity:1}}
+.vista-progreso:not([hidden]) .progreso{animation:aparece-progreso .55s cubic-bezier(.2,.7,.2,1)}
 @keyframes aparece-progreso{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.seccion-progreso .progreso-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.seccion-progreso .progreso-cab h3{margin-top:8px;font-size:clamp(22px,2.4vw,30px)}
+.vista-progreso-in{max-width:1400px;margin:0 auto}
+.vista-progreso .progreso-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.vista-progreso .progreso-cab h2{margin-top:10px;font-family:var(--display);font-weight:800;font-size:clamp(34px,4.6vw,64px);line-height:.95;letter-spacing:-.03em;text-transform:uppercase}
 @media (max-width:700px){.ir-progreso{flex-direction:column;align-items:flex-start}}

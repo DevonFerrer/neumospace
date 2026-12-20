@@ -16,7 +16,7 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/estilos.css?v=14" />
+<link rel="stylesheet" href="css/estilos.css?v=15" />
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -221,16 +221,6 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
     </div>
     <span class="pill pill-blanca">Ver mi progreso <span aria-hidden="true">↓</span></span>
   </a>
-  <!-- Mi progreso: oculto hasta que el estudiante lo abre -->
-  <div class="seccion-progreso" id="mi-progreso" hidden>
-  <div class="progreso">
-    <div class="progreso-cab">
-      <div><span class="etiqueta">Mi progreso</span><h3>Así vas</h3></div>
-      <button class="pill pill-linea pill-chica" type="button" data-cerrar-progreso>Ocultar</button>
-    </div>
-    <div id="progreso"></div>
-  </div>
-  </div>
 </section>
 
 <!-- ================= ACERCA ================= -->
@@ -252,6 +242,17 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
   <span>© 2026 Equipo InnoMed · Universidad Nacional del Santa · Chimbote, Perú</span>
   <span>Escanea · Explora · Aprende — <a href="https://github.com/DevonFerrer/neumospace" target="_blank" rel="noopener">GitHub</a></span>
 </footer>
+
+<!-- ================= MI PROGRESO: vista a pantalla completa (se abre solo al pulsarla) ================= -->
+<div class="vista-progreso" id="mi-progreso" role="dialog" aria-modal="true" aria-labelledby="titulo-progreso" hidden>
+  <div class="vista-progreso-in">
+    <div class="progreso-cab">
+      <div><span class="etiqueta">Mi progreso</span><h2 id="titulo-progreso">Así vas</h2></div>
+      <button class="h-btn h-salir" type="button" data-cerrar-progreso title="Volver a la página"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span class="lbl">Cerrar</span></button>
+    </div>
+    <div class="progreso"><div id="progreso"></div></div>
+  </div>
+</div>
 
 <!-- ================= ACCESO (Supabase Auth) ================= -->
 <div class="modal" id="modal-auth" role="dialog" aria-modal="true" aria-labelledby="auth-titulo">
@@ -332,6 +333,6 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=16"></script>
+<script type="module" src="js/app.js?v=17"></script>
 </body>
 </html>

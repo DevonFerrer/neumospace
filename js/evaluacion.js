@@ -314,6 +314,7 @@ function botonRepaso(t) {
   return `<button class="pill pill-linea pill-chica" data-repasar="${t}">${escapar(texto)}</button>`;
 }
 function repasarTema(t) {
+  ocultarProgreso();                                 // si se repasa desde Mi progreso, se vuelve a la página
   if (esEstructura(t)) document.dispatchEvent(new CustomEvent('neumo:ver-parte', { detail: t }));
   else if (t === 'tabaco') document.dispatchEvent(new CustomEvent('neumo:ver-fumador'));
   else document.dispatchEvent(new CustomEvent('neumo:ver-ficha', { detail: t }));
@@ -485,21 +486,24 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && $('#quiz-sig') && !$('#quiz-sig').disabled) { e.preventDefault(); $('#quiz-sig').click(); }
 });
 alCambiarSesion(() => cargarProgreso());
-// «Mi progreso» está en la misma página, oculto hasta que el estudiante lo abre (menú, tarjeta o resultado del examen)
+// «Mi progreso» se abre a pantalla completa dentro de la landing (como el visor 3D) y solo al pulsarlo
 export function mostrarProgreso() {
-  const sec = $('#mi-progreso'); if (!sec) return;
-  const yaVisible = !sec.hidden;
-  sec.hidden = false;
+  const vista = $('#mi-progreso'); if (!vista) return;
+  vista.hidden = false; vista.scrollTop = 0;
+  document.body.classList.add('progreso-abierto');
   document.querySelectorAll('[data-accion="progreso"]').forEach(b => b.setAttribute('aria-expanded', 'true'));
-  if (!yaVisible || !datosProgreso.length) cargarProgreso();
-  requestAnimationFrame(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  cargarProgreso();
+  vista.querySelector('[data-cerrar-progreso]')?.focus({ preventScroll: true });
 }
 function ocultarProgreso() {
-  const sec = $('#mi-progreso'); if (!sec) return;
-  sec.hidden = true;
+  const vista = $('#mi-progreso'); if (!vista || vista.hidden) return;
+  vista.hidden = true;
+  document.body.classList.remove('progreso-abierto');
   document.querySelectorAll('[data-accion="progreso"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-  $('#evaluacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#mi-progreso')?.hidden && !document.querySelector('.modal.abierto')) ocultarProgreso();
+});
 document.querySelectorAll('[data-accion="progreso"]').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); mostrarProgreso(); }));
 document.querySelectorAll('[data-cerrar-progreso]').forEach(b => b.addEventListener('click', ocultarProgreso));
 document.addEventListener('neumo:sesion-cerrada', cerrarModal);
