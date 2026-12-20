@@ -1,0 +1,66 @@
+[
+ {
+  "id": "antracosis_derecho",
+  "tipo": "Antracosis",
+  "pulmon": "derecho",
+  "posicion": [
+   19.905,
+   5.948,
+   4.042
+  ],
+  "normal": [
+   -0.045,
+   0.307,
+   0.95
+  ],
+  "valor_mascara": 0.77
+ },
+ {
+  "id": "enfisema_derecho",
+  "tipo": "Enfisema",
+  "pulmon": "derecho",
+  "posicion": [
+   22.273,
+   11.334,
+   1.759
+  ],
+  "normal": [
+   -0.067,
+   0.5,
+   0.863
+  ],
+  "valor_mascara": 0.91
+ },
+ {
+  "id": "antracosis_izquierdo",
+  "tipo": "Antracosis",
+  "pulmon": "izquierdo",
+  "posicion": [
+   43.339,
+   5.271,
+   1.755
+  ],
+  "normal": [
+   0.066,
+   0.245,
+   0.967
+  ],
+  "valor_mascara": 0.86
+ },
+ {
+  "id": "enfisema_izquierdo",
+  "tipo": "Enfisema",
+  "pulmon": "izquierdo",
+  "posicion": [
+   38.589,
+   13.464,
+   -1.159
+  ],
+  "normal": [
+   -0.029,
+   0.555,
+   0.831
+  ],
+  "valor_mascara": 0.27
+ }
+]

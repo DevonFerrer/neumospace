@@ -11,15 +11,17 @@
 <meta name="theme-color" content="#050506" />
 <script>/* Siempre abrir en la pantalla de inicio: sin restaurar el scroll ni saltar a #secciones */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-if (location.hash) history.replaceState(null, '', location.pathname + location.search);</script>
+/* (se conserva el #token que trae el enlace de confirmación o recuperación de Supabase) */
+if (location.hash && !/access_token|error_description/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/estilos.css?v=6" />
+<link rel="stylesheet" href="css/estilos.css?v=11" />
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
 } }
 </script>
 </head>
@@ -39,9 +41,11 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
     <li><a href="#inicio" class="activo">Inicio</a></li>
     <li><a href="#estructuras">Estructuras</a></li>
     <li><a href="#como-usar">Cómo usar</a></li>
+    <li><a href="#enfermedades">Enfermedades</a></li>
+    <li><a href="#evaluacion">Mi progreso</a></li>
     <li><a href="#acerca">Acerca</a></li>
   </ul>
-  <div class="nav-der" aria-hidden="true"></div><!-- espacio para mantener el menú centrado -->
+  <div class="nav-der" id="nav-usuario"></div><!-- botón Ingresar o el estudiante con sesión iniciada -->
 </nav>
 
 <!-- ================= HERO + VISOR 3D ================= -->
@@ -54,6 +58,10 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
     <p>Explora el árbol bronquial y los pulmones en 3D: gira el modelo, aísla cada estructura y aprende su anatomía.</p>
     <a class="cta" href="#estructuras" data-accion="explorar">Explorar ahora
       <span class="circ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
+    </a>
+    <a class="cta-sec" href="#enfermedades" data-accion="fumador">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12H2v4h16"/><path d="M22 12v4"/><path d="M7 12v4"/><path d="M18 8c0-2.5-2-2.5-2-5"/><path d="M22 8c0-2.5-2-2.5-2-5"/></svg>
+      Ver pulmón de fumador
     </a>
   </div>
 
@@ -75,6 +83,27 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
     <button class="btn-linea" id="mostrar-todo">Restablecer capas</button>
   </aside>
 
+  <!-- Panel de enfermedad: pulmón de fumador -->
+  <aside class="panel cerrado" id="panel-enfermedad" aria-label="Enfermedad: pulmón de fumador">
+    <button class="x" data-cerrar="panel-enfermedad" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <span class="etiqueta">Enfermedad</span>
+    <h4>Pulmón de fumador</h4>
+    <p class="sub">Mira cómo el humo del tabaco daña los pulmones. Puedes seguir girando, desarmando y usando las capas.</p>
+    <div class="modo-dano" role="group" aria-label="Estado del pulmón">
+      <button id="btn-modo-sano" class="on">Sano</button>
+      <button id="btn-modo-fumador">Fumador</button>
+    </div>
+    <div class="rango">
+      <label>Nivel de daño <em id="valor-dano">0%</em></label>
+      <input type="range" id="nivel-dano" min="0" max="100" value="0" style="--v:0%" />
+    </div>
+    <button class="btn-roja" id="btn-animar-dano">Ver cómo avanza el daño (10 s)</button>
+    <p class="dano-estado" id="dano-estado"></p>
+    <div class="dano-detalle" id="dano-detalle" hidden></div>
+    <ul class="etapas-dano" id="etapas-dano"></ul>
+    <p class="dano-fuente">Antracosis y enfisema centrolobulillar: hallazgos típicos del daño por tabaco. Ver la sección <a href="#enfermedades">Enfermedades</a>.</p>
+  </aside>
+
   <!-- Panel de información -->
   <aside class="panel cerrado" id="panel-info" aria-label="Información de la estructura">
     <button class="x" data-cerrar="panel-info" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -83,6 +112,7 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
     <h4 id="info-nombre">—</h4>
     <span id="info-dato"></span>
     <p id="info-desc"></p>
+    <div class="info-dano" id="info-dano" hidden></div>
     <div class="info-h">Ubicación y relaciones</div>
     <p id="info-ubic"></p>
     <div class="info-acciones">
@@ -95,9 +125,11 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
     <button class="h-btn" id="btn-capas" title="Capas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><span class="lbl">Capas</span></button>
     <button class="h-btn on" id="btn-etiquetas" title="Etiquetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1"/></svg><span class="lbl">Etiquetas</span></button>
     <button class="h-btn" id="btn-despiece" title="Desarmar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/><path d="M21 15v6h-6"/><path d="m21 21-7-7"/><path d="m3 3 7 7"/><path d="M3 9V3h6"/></svg><span class="lbl">Desarmar</span></button>
+    <button class="h-btn h-enf" id="btn-enfermedad" title="Ver enfermedad: pulmón de fumador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12H2v4h16"/><path d="M22 12v4"/><path d="M7 12v4"/><path d="M18 8c0-2.5-2-2.5-2-5"/><path d="M22 8c0-2.5-2-2.5-2-5"/></svg><span class="lbl">Enfermedad</span></button>
     <button class="h-btn" id="btn-acercar" title="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6"/><path d="M8 11h6"/></svg></button>
     <button class="h-btn" id="btn-alejar" title="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M8 11h6"/></svg></button>
     <button class="h-btn" id="btn-reset" title="Restablecer vista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+    <button class="h-btn" data-accion="evaluar" title="Autoevaluación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span class="lbl">Evaluarme</span></button>
     <button class="h-btn h-salir" id="btn-salir" title="Volver a la presentación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span class="lbl">Salir</span></button>
   </div>
 
@@ -144,15 +176,57 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
   </div>
 </section>
 
+<!-- ================= ENFERMEDADES ================= -->
+<section class="bloque" id="enfermedades" style="padding-top:0">
+  <div class="encabezado rev">
+    <div><span class="num">04 — ENFERMEDADES</span><h2>Cuando el pulmón<br/><span>se enferma</span></h2></div>
+    <p>Las principales enfermedades respiratorias: qué son, sus síntomas, causas, prevención y tratamiento. En el visor 3D puedes ver cómo el tabaco daña los pulmones.</p>
+  </div>
+  <div class="enf-destacado rev">
+    <div>
+      <span class="etiqueta">Nuevo en el visor 3D</span>
+      <h3>Pulmón sano → pulmón de fumador</h3>
+      <p>Mira cómo aparecen el alquitrán, la antracosis (manchas de carbón) y el enfisema mientras sigues girando, desarmando y volviendo transparentes las piezas.</p>
+    </div>
+    <button class="cta" data-accion="fumador">Ver pulmón de fumador
+      <span class="circ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+    </button>
+  </div>
+  <div class="grid-enf" id="grid-enf"></div>
+  <p class="enf-nota rev">Datos de las notas descriptivas de la Organización Mundial de la Salud (2026). Contenido educativo: no reemplaza la consulta médica.</p>
+</section>
+
+<!-- ================= AUTOEVALUACIÓN Y PROGRESO ================= -->
+<section class="bloque" id="evaluacion" style="padding-top:0">
+  <div class="encabezado rev">
+    <div><span class="num">05 — AUTOEVALUACIÓN</span><h2>Pon a prueba<br/><span>lo aprendido</span></h2></div>
+    <p>Responde 10 preguntas de opción múltiple sobre las estructuras y las enfermedades. Cada una vale 2 puntos, tu nota se guarda en tu cuenta y aquí ves cómo vas progresando.</p>
+  </div>
+  <div class="eval-intro eval-barra rev">
+    <ul class="eval-puntos">
+      <li><b>10</b><span>preguntas al azar de un banco de 70: 5 de estructuras y 5 de enfermedades</span></li>
+      <li><b>20</b><span>puntos: 2 por cada respuesta correcta</span></li>
+      <li><b>∞</b><span>intentos: cada nota queda en tu progreso</span></li>
+    </ul>
+    <button class="cta cta-eval" data-accion="evaluar">Comenzar autoevaluación
+      <span class="circ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+    </button>
+  </div>
+  <div class="progreso rev">
+    <div class="progreso-cab"><h3>Mi progreso</h3></div>
+    <div id="progreso"></div>
+  </div>
+</section>
+
 <!-- ================= ACERCA ================= -->
 <section class="bloque" id="acerca" style="padding-top:0">
-  <span class="num rev">04 — ACERCA DEL PROYECTO</span>
+  <span class="num rev">06 — ACERCA DEL PROYECTO</span>
   <div class="acerca rev">
     <div class="sello"><img src="assets/img/logo_uns.png" alt="Universidad Nacional del Santa" /></div>
     <div>
       <h3>NeumoSpace · PY001</h3>
       <p>Prototipo académico del curso Ingeniería de Software II de la Universidad Nacional del Santa, dirigido a estudiantes de Medicina Humana. Desarrollado por el Equipo InnoMed.</p>
-      <div class="chips"><span>Three.js</span><span>WebGL</span><span>glTF</span><span>Blender</span><span>Unity 6</span><span>AR Foundation</span><span>ARCore</span><span>Figma</span></div>
+      <div class="chips"><span>Three.js</span><span>WebGL</span><span>glTF</span><span>Supabase</span><span>Blender</span><span>Unity 6</span><span>AR Foundation</span><span>ARCore</span><span>Figma</span></div>
     </div>
     <div class="dato-grande"><b>v1.0</b><span>Prototipo · 2026</span></div>
   </div>
@@ -164,6 +238,85 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
   <span>Escanea · Explora · Aprende — <a href="https://github.com/DevonFerrer/neumospace" target="_blank" rel="noopener">GitHub</a></span>
 </footer>
 
-<script type="module" src="js/app.js?v=6"></script>
+<!-- ================= ACCESO (Supabase Auth) ================= -->
+<div class="modal" id="modal-auth" role="dialog" aria-modal="true" aria-labelledby="auth-titulo">
+  <div class="modal-caja caja-auth">
+    <button class="x" data-cerrar-modal aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div class="marca-auth" id="auth-titulo">NEUMO<span>SPACE</span></div>
+    <div class="tabs-auth">
+      <button class="tab-auth" data-ir="ingresar" type="button">Ingresar</button>
+      <button class="tab-auth" data-ir="registro" type="button">Crear cuenta</button>
+    </div>
+    <div class="auth-mensaje" id="auth-mensaje" role="status"></div>
+
+    <div class="auth-social">
+      <button class="btn-social" type="button" data-oauth="google">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        <span>Continuar con Google</span>
+      </button>
+      <button class="btn-social" type="button" data-oauth="github">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>
+        <span>Continuar con GitHub</span>
+      </button>
+      <div class="separador"><span>o con tu correo</span></div>
+    </div>
+
+    <form id="form-ingresar" data-vista="ingresar">
+      <label>Correo<input name="correo" type="email" autocomplete="email" placeholder="tu@correo.com" required /></label>
+      <label>Contraseña<span class="campo-clave"><input name="clave" type="password" autocomplete="current-password" placeholder="Tu contraseña" required /><button type="button" class="ver-clave">Ver</button></span></label>
+      <button class="btn-roja" type="submit">Ingresar</button>
+      <a href="#" class="auth-link" data-ir="recuperar">¿Olvidaste tu contraseña?</a>
+    </form>
+
+    <form id="form-registro" data-vista="registro" hidden>
+      <label>Nombre completo<input name="nombre" type="text" autocomplete="name" placeholder="Nombre y apellido" required maxlength="80" /></label>
+      <label>Correo<input name="correo" type="email" autocomplete="email" placeholder="tu@correo.com" required /></label>
+      <label>Contraseña<span class="campo-clave"><input name="clave" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" minlength="6" required /><button type="button" class="ver-clave">Ver</button></span></label>
+      <label>Repite la contraseña<input name="clave2" type="password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="6" required /></label>
+      <button class="btn-roja" type="submit">Crear cuenta</button>
+      <p class="auth-nota">Te enviaremos un correo para confirmar tu cuenta. Con Google o GitHub no hace falta.</p>
+    </form>
+
+    <form id="form-recuperar" data-vista="recuperar" hidden>
+      <h4>Recuperar contraseña</h4>
+      <p class="auth-nota">Escribe tu correo y te enviaremos un enlace para crear una nueva contraseña.</p>
+      <label>Correo<input name="correo" type="email" autocomplete="email" placeholder="tu@correo.com" required /></label>
+      <button class="btn-roja" type="submit">Enviar enlace</button>
+      <a href="#" class="auth-link" data-ir="ingresar">Volver a ingresar</a>
+    </form>
+
+    <form id="form-nueva" data-vista="nueva" hidden>
+      <h4>Nueva contraseña</h4>
+      <label>Nueva contraseña<span class="campo-clave"><input name="clave" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" minlength="6" required /><button type="button" class="ver-clave">Ver</button></span></label>
+      <label>Repite la contraseña<input name="clave2" type="password" autocomplete="new-password" minlength="6" required /></label>
+      <button class="btn-roja" type="submit">Guardar contraseña</button>
+    </form>
+
+    <div data-vista="aviso" class="auth-aviso" hidden>
+      <div class="aviso-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
+      <h4 id="aviso-titulo"></h4>
+      <p id="aviso-texto"></p>
+      <button class="btn-roja" type="button" data-cerrar-modal>Entendido</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FICHA DE ENFERMEDAD ================= -->
+<div class="modal" id="modal-enf" role="dialog" aria-modal="true" aria-labelledby="enf-titulo">
+  <div class="modal-caja caja-enf">
+    <button class="x" data-cerrar-enf aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div id="enf-cuerpo"></div>
+  </div>
+</div>
+
+<!-- ================= AUTOEVALUACIÓN (examen) ================= -->
+<div class="modal" id="modal-quiz" role="dialog" aria-modal="true" aria-label="Autoevaluación">
+  <div class="modal-caja caja-quiz">
+    <button class="x" data-cerrar-quiz aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <div id="quiz-cuerpo"></div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js?v=14"></script>
 </body>
 </html>

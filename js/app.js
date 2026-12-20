@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { exigirSesion, tomarAccionPendiente } from './auth.js';  // cuentas de estudiante (Supabase)
+import { iniciarEvaluacion } from './evaluacion.js?v=10';           // autoevaluación con nota guardada
+import { aplicarDanoTabaco, INFO_DANO, UMBRAL_VISIBLE } from './danoTabaco.js'; // pulmón de fumador
+import './enfermedades.js';                                     // sección de enfermedades respiratorias
 
 // ------------------------------------------------------------------ Datos anatómicos
 const PARTES = {
@@ -72,10 +76,20 @@ window.addEventListener('pageshow', (e) => {
   if (explorando && !MODO_VISOR) salirExploracion();
   irAlInicio();
 });
-function abrirVisor(parte) {
+// El visor 3D solo se abre con la sesión iniciada (registro con correo)
+async function abrirVisor(parte) {
   window.scrollTo({ top: 0, behavior: 'instant' });
+  const u = await exigirSesion('Inicia sesión o crea tu cuenta para explorar el modelo 3D.', 'explorar');
+  if (!u) {
+    if (!explorando) { document.body.classList.remove('visor'); hero.classList.add('presentacion'); hero.classList.remove('explorando'); }
+    return;
+  }
   entrarExploracion(parte);
 }
+// «Ver en 3D» desde los resultados de la autoevaluación
+document.addEventListener('neumo:ver-parte', (e) => abrirVisor(e.detail));
+// Al cerrar sesión se vuelve a la presentación
+document.addEventListener('neumo:sesion-cerrada', () => { if (explorando) salirExploracion(); });
 // ------------------------------------------------------------------ Compatibilidad (HU04)
 // Si el navegador no puede mostrar gráficos 3D (WebGL), se avisa y no se inicia el visor.
 function soportaWebGL() {
@@ -165,10 +179,16 @@ new GLTFLoader().load(RUTAS_MODELO[i], (gltf) => {
   construirInterfaz();
   prepararRespiracion();
   prepararDespiece();
-  if (MODO_VISOR) entrarExploracion(PARTES[PARAMS.get('parte')] ? PARAMS.get('parte') : null);
+  if (MODO_VISOR) abrirVisor(PARTES[PARAMS.get('parte')] ? PARAMS.get('parte') : null);
   barra.style.width = '100%';
   textoCarga.textContent = 'Listo';
   setTimeout(() => document.getElementById('carga').classList.add('oculto'), 350);
+  // Si volvemos de iniciar sesión con Google/GitHub, se retoma lo que el estudiante quería hacer
+  tomarAccionPendiente().then(acc => {
+    if (acc === 'explorar' && !MODO_VISOR) abrirVisor();
+    if (acc === 'evaluar') iniciarEvaluacion();
+    if (acc === 'fumador') verPulmonFumador();
+  });
 }, (xhr) => {
   const total = xhr.total || TAM_ESTIMADO;
   const p = Math.min(99, Math.round(xhr.loaded / total * 100));
@@ -203,7 +223,7 @@ function prepararModelo(raiz) {
       const original = o.material;
       const conf = COLORES_MATERIAL[original.name];
       let m;
-      if (conf) m = new THREE.MeshStandardMaterial({ color: conf.color, roughness: conf.roughness, metalness: 0, side: THREE.DoubleSide });
+      if (conf) { m = new THREE.MeshStandardMaterial({ color: conf.color, roughness: conf.roughness, metalness: 0, side: THREE.DoubleSide }); m.name = original.name; }
       else { m = original.clone(); m.envMapIntensity = 0.9; }
       m.emissive = new THREE.Color(0xE81A40); m.emissiveIntensity = 0;
       o.material = m; o.userData.parte = id;
@@ -216,6 +236,8 @@ function prepararModelo(raiz) {
   base.position.y = cajaFinal.min.y - 0.02;
   encuadrar(true);
   calcularAnclas();
+  raizModelo = raiz;
+  prepararAnclasDano();
 }
 
 // ------------------------------------------------------------------ Respiración
@@ -262,7 +284,7 @@ function alturaObjetivo() {
 }
 // En celular los paneles ocupan la mitad de abajo: el modelo sube y se aleja un poco para seguir visible
 function hayPanelAbierto() {
-  return ['panel-capas', 'panel-info'].some(id => !document.getElementById(id).classList.contains('cerrado'));
+  return ['panel-capas', 'panel-info', 'panel-enfermedad'].some(id => !document.getElementById(id).classList.contains('cerrado'));
 }
 function desplazamientoPanel() {
   return ((camara.aspect || 1) < 1 && explorando && hayPanelAbierto()) ? -0.6 : 0;
@@ -531,6 +553,8 @@ function seleccionar(id) {
   $('#info-desc').textContent = P.desc;
   $('#info-ubic').textContent = P.ubic;
   $('#info-fuente').textContent = 'Fuente: ' + P.fuente;
+  pintarInfoDanoParte();
+  if ((camara.aspect || 1) < 1) cerrarPanel('panel-enfermedad');   // en celular los paneles se encimarían
   $('#btn-aislar').textContent = aislada ? 'Mostrar todo' : 'Aislar';
   abrirPanel('panel-info');
   $('#hero-der').classList.add('escondido');
@@ -555,7 +579,9 @@ function deseleccionar() {
 function aplicarResaltado() {
   for (const id of ORDEN) {
     const p = partes[id]; if (!p) continue;
-    const k = id === seleccion ? 0.32 : id === hover ? 0.14 : 0;
+    let k = id === seleccion ? 0.32 : id === hover ? 0.14 : 0;
+    // Con el pulmón de fumador el brillo rojo se suaviza para no tapar el daño (antes el pulmón elegido se veía sano)
+    if (id.startsWith('pulmon_') && nivelDano > 0) k *= 1 - 0.9 * nivelDano;
     p.mats.forEach(m => { m.emissiveIntensity = k; });
   }
 }
@@ -619,6 +645,7 @@ function salirExploracion() {
   aislada = null; ORDEN.forEach(id => visibles[id] = true); transparentes.clear();
   aplicarVisibilidad(); aplicarOpacidad(); actualizarCapas();
   hover = null; aplicarResaltado();
+  cerrarPanel('panel-enfermedad'); volverASano(true);
   if (desarmado || factorDespiece) alternarDespiece(false); // al salir el pulmón vuelve a armarse
   hero.classList.add('presentacion'); hero.classList.remove('explorando');
   encuadrar(false);
@@ -626,8 +653,14 @@ function salirExploracion() {
   controles.enabled = false; controles.autoRotate = true;
 }
 
-function abrirPanel(id) { $('#' + id).classList.remove('cerrado'); if (id === 'panel-capas') $('#btn-capas').classList.add('on'); reencuadrarPorPanel(); }
-function cerrarPanel(id) { $('#' + id).classList.add('cerrado'); if (id === 'panel-capas') $('#btn-capas').classList.remove('on'); reencuadrarPorPanel(); }
+// Capas y Enfermedad comparten el lado izquierdo: abrir uno cierra el otro
+const BOTON_PANEL = { 'panel-capas': 'btn-capas', 'panel-enfermedad': 'btn-enfermedad' };
+function abrirPanel(id) {
+  if (id === 'panel-capas') cerrarPanel('panel-enfermedad');
+  if (id === 'panel-enfermedad') cerrarPanel('panel-capas');
+  $('#' + id).classList.remove('cerrado'); if (BOTON_PANEL[id]) $('#' + BOTON_PANEL[id]).classList.add('on'); reencuadrarPorPanel();
+}
+function cerrarPanel(id) { $('#' + id).classList.add('cerrado'); if (BOTON_PANEL[id]) $('#' + BOTON_PANEL[id]).classList.remove('on'); reencuadrarPorPanel(); }
 
 let tAviso;
 function aviso(txt) { const a = $('#aviso'); a.textContent = txt; a.classList.add('ver'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('ver'), 2600); }
@@ -644,6 +677,7 @@ $('#btn-reset').onclick = () => {
   ORDEN.forEach(id => visibles[id] = true); transparentes.clear();
   aplicarVisibilidad(); aplicarOpacidad(); actualizarCapas();
   if (desarmado || factorDespiece) alternarDespiece(false);
+  volverASano(true);
   vistaDeseada = { theta: 0, phi: Math.PI / 2 };
   document.querySelectorAll('[data-vista]').forEach(b => b.classList.toggle('on', b.dataset.vista === 'frente'));
   controles.autoRotate = false; rotarA = null;
@@ -675,7 +709,7 @@ $('#logo').addEventListener('click', (e) => {
 });
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = () => b.dataset.cerrar === 'panel-info' ? deseleccionar() : cerrarPanel(b.dataset.cerrar));
 document.querySelector('[data-accion="explorar"]').addEventListener('click', (e) => { e.preventDefault(); abrirVisor(); });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && explorando) { deseleccionar(); cerrarPanel('panel-capas'); } });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && explorando) { deseleccionar(); cerrarPanel('panel-capas'); cerrarPanel('panel-enfermedad'); } });
 
 // Zoom con Ctrl + rueda (la rueda sola hace scroll de la página)
 lienzo.addEventListener('wheel', (e) => {
@@ -728,6 +762,176 @@ lienzo.addEventListener('pointermove', (e) => {
   if (id !== hover) { hover = id; lienzo.style.cursor = id ? 'pointer' : 'grab'; aplicarResaltado(); }
 });
 
+
+// ------------------------------------------------------------------ Enfermedad: pulmón de fumador
+// Es el mismo modelo: solo cambia el material (texturas de daño). Por eso siguen funcionando
+// el giro, el zoom, las capas, la transparencia, el despiece, la respiración y la selección.
+let raizModelo = null;
+let dano = null;                 // controlador de danoTabaco.js (se crea la primera vez que se usa)
+let cargandoDano = null;
+let nivelDano = 0;
+const anclasDano = [];           // { d, ancla, el }
+const ETAPAS_DANO = [            // qué aparece en cada tramo del daño (según danoTabaco.js)
+  { id: 'alquitran', desde: 0.05, nombre: 'Alquitrán en tráquea y bronquios', texto: 'El humo tiñe de amarillo-marrón las vías respiratorias. Toca para saber más.' },
+  { id: 'Antracosis', desde: UMBRAL_VISIBLE.Antracosis, nombre: 'Antracosis', texto: 'Manchas negras de carbón en el tejido. Toca para saber más.' },
+  { id: 'Enfisema', desde: UMBRAL_VISIBLE.Enfisema, nombre: 'Enfisema', texto: 'Se destruyen alvéolos y aparecen bullas, sobre todo arriba. Toca para saber más.' },
+];
+
+// Anclas de los puntos de información: se cuelgan de cada pulmón para que lo sigan al respirar y al desarmarse
+function prepararAnclasDano() {
+  fetch('assets/datos/hotspots_dano.json').then(r => r.json()).then((datos) => {
+    raizModelo.updateMatrixWorld(true);
+    const cont = $('#hotspots');
+    for (const d of datos) {
+      const pulmon = partes['pulmon_' + d.pulmon]; if (!pulmon) continue;
+      const mundo = raizModelo.localToWorld(new THREE.Vector3().fromArray(d.posicion));
+      const ancla = new THREE.Object3D();
+      ancla.position.copy(pulmon.nodo.worldToLocal(mundo.clone()));
+      pulmon.nodo.add(ancla);
+      // normal (para ocultar el punto cuando queda detrás del pulmón)
+      const n = new THREE.Vector3().fromArray(d.normal).transformDirection(raizModelo.matrixWorld);
+      ancla.userData.normalMundo = n; ancla.userData.normalLocal = n.clone().transformDirection(pulmon.nodo.matrixWorld.clone().invert());
+      const el = document.createElement('div');
+      el.className = 'hs hs-dano oculto';
+      const info = INFO_DANO[d.tipo];
+      el.innerHTML = `<div class="punto"></div><div class="tarjeta"><div><b>${info.titulo}</b><small>Pulmón ${d.pulmon}</small></div></div>`;
+      el.addEventListener('click', () => mostrarInfoDano(d.tipo));
+      cont.appendChild(el);
+      anclasDano.push({ d, ancla, el });
+    }
+  }).catch((e) => console.warn('[NeumoSpace] No se cargaron los puntos de daño', e));
+}
+
+async function asegurarDano() {
+  if (dano) return dano;
+  if (!cargandoDano) {
+    $('#dano-estado').textContent = 'Cargando texturas del pulmón de fumador…';
+    cargandoDano = aplicarDanoTabaco(raizModelo, { rutaTexturas: 'assets/texturas/', renderer }).then((c) => {
+      dano = c;
+      dano.onCambio((v) => { nivelDano = v; pintarNivelDano(); });
+      $('#dano-estado').textContent = '';
+      return c;
+    }).catch((e) => {
+      console.error(e); cargandoDano = null;
+      $('#dano-estado').textContent = 'No se pudieron cargar las texturas. Revisa tu conexión.';
+      throw e;
+    });
+  }
+  return cargandoDano;
+}
+
+function pintarNivelDano() {
+  const pct = Math.round(nivelDano * 100);
+  const r = $('#nivel-dano');
+  if (r && +r.value !== pct) r.value = pct;
+  if (r) r.style.setProperty('--v', pct + '%');
+  $('#valor-dano').textContent = pct + '%';
+  document.querySelectorAll('#etapas-dano [data-etapa]').forEach(li => {
+    const e = ETAPAS_DANO.find(x => x.id === li.dataset.etapa);
+    li.classList.toggle('activa', nivelDano >= e.desde);
+  });
+  $('#btn-modo-sano').classList.toggle('on', nivelDano < 0.5);
+  $('#btn-modo-fumador').classList.toggle('on', nivelDano >= 0.5);
+  hero.classList.toggle('con-dano', nivelDano > 0.02);
+  if (seleccion) pintarInfoDanoParte();
+  if (seleccion || hover) aplicarResaltado();
+}
+
+function mostrarInfoDano(tipo) {
+  const info = INFO_DANO[tipo] || (tipo === 'alquitran' && { titulo: 'Alquitrán en tráquea y bronquios', texto: TEXTO_ALQUITRAN }); if (!info) return;
+  if ((camara.aspect || 1) < 1 && seleccion) deseleccionar();
+  if ($('#panel-enfermedad').classList.contains('cerrado')) abrirPanel('panel-enfermedad');
+  const caja = $('#dano-detalle');
+  caja.innerHTML = `<button class="x-mini" aria-label="Cerrar explicación">×</button><b>${info.titulo}</b><p>${info.texto}</p>`;
+  caja.querySelector('.x-mini').onclick = () => { caja.hidden = true; marcarEtapa(null); };
+  caja.hidden = false;
+  marcarEtapa(tipo);
+  caja.classList.remove('destello'); void caja.offsetWidth; caja.classList.add('destello');
+  requestAnimationFrame(() => caja.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+}
+function marcarEtapa(tipo) {
+  document.querySelectorAll('#etapas-dano [data-etapa]').forEach(li => li.classList.toggle('elegida', li.dataset.etapa === tipo));
+}
+
+// Al seleccionar una pieza con el pulmón de fumador activo, su ficha explica también el daño que tiene
+const TEXTO_ALQUITRAN = 'El alquitrán del humo tiñe de amarillo-marrón la tráquea y los bronquios y daña los cilios que barren el moco; por eso aparece la «tos del fumador».';
+function pintarInfoDanoParte() {
+  const caja = $('#info-dano'); if (!caja) return;
+  const id = seleccion;
+  if (!id || nivelDano < 0.02) { caja.hidden = true; return; }
+  const pct = Math.round(nivelDano * 100);
+  let items = [];
+  if (id === 'traquea') {
+    items = nivelDano >= 0.05 ? [{ t: 'Alquitrán', x: TEXTO_ALQUITRAN }] : [];
+  } else if (id === 'pulmon_derecho' || id === 'pulmon_izquierdo') {
+    if (nivelDano >= UMBRAL_VISIBLE.Antracosis) items.push({ t: INFO_DANO.Antracosis.titulo, x: INFO_DANO.Antracosis.texto });
+    if (nivelDano >= UMBRAL_VISIBLE.Enfisema) items.push({ t: INFO_DANO.Enfisema.titulo, x: INFO_DANO.Enfisema.texto });
+    if (!items.length) items.push({ t: 'Aún sin daño visible en el tejido', x: `Con ${pct} % de daño el humo ya ensucia las vías respiratorias; la antracosis aparece desde el ${Math.round(UMBRAL_VISIBLE.Antracosis * 100)} %.` });
+  } else { caja.hidden = true; return; }
+  if (!items.length) { caja.hidden = true; return; }
+  caja.innerHTML = `<div class="info-dano-cab"><span>Daño por tabaco</span><em>${pct} %</em></div>` +
+    items.map(i => `<div class="info-dano-item"><b>${i.t}</b><p>${i.x}</p></div>`).join('');
+  caja.hidden = false;
+}
+
+async function animarDano(objetivo, ms) {
+  const c = await asegurarDano();
+  $('#btn-animar-dano').disabled = true;
+  await c.animar(objetivo, ms);
+  $('#btn-animar-dano').disabled = false;
+}
+
+function volverASano(inmediato) {
+  if (!dano) return;
+  if (inmediato) { dano.detener(); dano.setDano(0); $('#btn-animar-dano').disabled = false; }
+  else animarDano(0, 1500);
+  $('#dano-detalle').hidden = true;
+}
+
+// Abre el visor ya en modo fumador (desde la portada o la sección de enfermedades)
+async function verPulmonFumador() {
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  const u = await exigirSesion('Inicia sesión o crea tu cuenta para ver el pulmón de fumador en 3D.', 'fumador');
+  if (!u) return;
+  const espera = explorando ? 300 : (DESPIECE.duracionSalida + DESPIECE.pausa + DESPIECE.duracionVuelta) * 1000;
+  entrarExploracion();
+  abrirPanel('panel-enfermedad');
+  asegurarDano();                                   // las texturas cargan mientras el pulmón se desarma
+  setTimeout(() => { if (dano) dano.setDano(0); animarDano(1, 10000); }, espera);
+}
+document.addEventListener('neumo:ver-fumador', verPulmonFumador);
+
+$('#btn-enfermedad').onclick = () => $('#panel-enfermedad').classList.contains('cerrado') ? (abrirPanel('panel-enfermedad'), asegurarDano()) : cerrarPanel('panel-enfermedad');
+$('#btn-modo-sano').onclick = () => volverASano(false);
+$('#btn-modo-fumador').onclick = () => animarDano(1, 2500);
+$('#btn-animar-dano').onclick = () => { if (dano) dano.setDano(0); animarDano(1, 10000); };
+$('#nivel-dano').oninput = async (e) => { const c = await asegurarDano(); c.detener(); $('#btn-animar-dano').disabled = false; c.setDano(+e.target.value / 100); };
+document.querySelectorAll('[data-accion="fumador"]').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); verPulmonFumador(); }));
+$('#etapas-dano').innerHTML = ETAPAS_DANO.map(e => `<li data-etapa="${e.id}"><span class="marca-etapa">${Math.round(e.desde * 100)}%</span><div><b>${e.nombre}</b><small>${e.texto}</small></div></li>`).join('');
+$('#etapas-dano').addEventListener('click', (e) => { const li = e.target.closest('[data-etapa]'); if (li) mostrarInfoDano(li.dataset.etapa); });
+
+const _vd = new THREE.Vector3(), _nd = new THREE.Vector3(), _cd = new THREE.Vector3();
+function actualizarHotspotsDano() {
+  if (!anclasDano.length) return;
+  const w = hero.clientWidth, h = hero.clientHeight;
+  for (const { d, ancla, el } of anclasDano) {
+    const pulmon = partes['pulmon_' + d.pulmon];
+    const mostrar = explorando && etiquetas && nivelDano >= (UMBRAL_VISIBLE[d.tipo] ?? 0.5) && pulmon && pulmon.nodo.visible && tiempoDespiece < 0
+      && (!seleccion || seleccion === 'pulmon_' + d.pulmon);   // al seleccionar, solo los puntos de esa pieza
+    if (!mostrar) { el.classList.add('oculto'); el.style.pointerEvents = 'none'; continue; }
+    ancla.getWorldPosition(_vd);
+    _nd.copy(ancla.userData.normalLocal).transformDirection(pulmon.nodo.matrixWorld);
+    _cd.copy(camara.position).sub(_vd).normalize();
+    const frente = _nd.dot(_cd) > -0.05;
+    _vd.project(camara);
+    const x = (_vd.x * 0.5 + 0.5) * w, y = (-_vd.y * 0.5 + 0.5) * h;
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    el.classList.toggle('oculto', !frente);
+    el.style.pointerEvents = frente ? '' : 'none';
+    el.classList.toggle('izq', x < w * 0.5); el.classList.toggle('der', x >= w * 0.5);
+  }
+}
+
 // ------------------------------------------------------------------ Bucle de render
 let enVista = true;
 new IntersectionObserver(([e]) => { enVista = e.isIntersecting; }, { threshold: 0 }).observe(hero);
@@ -746,7 +950,8 @@ function actualizarHotspots() {
   const w = hero.clientWidth, h = hero.clientHeight;
   for (const { h: hs, el } of hotspotsDOM) {
     const p = partes[hs.parte];
-    const mostrar = etiquetas && p && p.nodo.visible && (!seleccion || seleccion === hs.parte);
+    const mostrar = etiquetas && p && p.nodo.visible && (seleccion ? seleccion === hs.parte : nivelDano < UMBRAL_VISIBLE.Antracosis);
+    // con el pulmón de fumador solo se ve la etiqueta de la pieza seleccionada, igual que en el pulmón sano
     if (!mostrar || !hs.local) { el.classList.add('oculto'); el.style.pointerEvents = 'none'; continue; }
     v.copy(hs.local);
     const r = respiran.find(x => x.id === hs.parte); // la etiqueta acompaña al pulmón al respirar
@@ -795,6 +1000,7 @@ function animar() {
   brillo.material.opacity = THREE.MathUtils.lerp(brillo.material.opacity, explorando ? 0 : 0.08, 1 - Math.pow(0.02, dt));
   renderer.render(escena, camara);
   actualizarHotspots();
+  actualizarHotspotsDano();
 }
 animar();
 

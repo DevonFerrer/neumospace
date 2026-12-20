@@ -31,6 +31,11 @@ Explora el árbol bronquial y los pulmones en 3D: gíralos, mira cómo respiran,
 | 🏷️ **Etiquetas y fichas** | Tarjetas flotantes sobre cada estructura y ficha con descripción, ubicación y relaciones anatómicas. |
 | 🔍 **Navegación** | Giro 360°, zoom con botones, `Ctrl` + rueda o pellizco, aislar pieza y restablecer vista. |
 | 📱 **Responsive** | Funciona en computadora, tablet y celular. |
+| 🔐 **Cuenta con correo** | El visor y la autoevaluación piden registrarse con correo y contraseña (con confirmación por correo) o entrar directo con Google o GitHub (Supabase Auth). |
+| 🚬 **Pulmón de fumador** | Botón *Enfermedad*: el mismo modelo pasa de sano a fumador con texturas de alquitrán, antracosis y enfisema; nivel de daño ajustable, animación de 10 s y puntos con explicación. |
+| 🦠 **Enfermedades** | Fichas de cáncer de pulmón, tuberculosis, EPOC, neumonía y asma (síntomas, causas, prevención y tratamiento, con datos de la OMS) y acceso a la zona afectada en 3D. |
+| 📝 **Autoevaluación** | 10 preguntas al azar de un banco de 70 (5 de estructuras y 5 de enfermedades), nota sobre 20 guardada en Supabase. |
+| 📊 **Mi progreso** | Dashboard de cada estudiante: última nota, mejor nota, promedio, gráfica de evolución, aciertos por tema, temas para reforzar e historial. |
 
 **Estructuras del modelo:** pulmón derecho · pulmón izquierdo · tráquea y bronquios · laringe e hioides · glándula tiroides.
 
@@ -42,8 +47,17 @@ neumospace/
 ├── favicon.svg             # Ícono de la pestaña (también favicon-32.png y apple-touch-icon.png)
 ├── css/estilos.css         # Diseño oscuro, tarjetas de vidrio, modos presentación/exploración, responsive
 ├── js/app.js               # Visor 3D: Three.js, carga del modelo, respiración, capas, etiquetas, selección
+├── js/auth.js              # Registro, ingreso y recuperación de contraseña (Supabase Auth)
+├── js/evaluacion.js        # Autoevaluación: banco de preguntas, nota y dashboard de progreso
+├── js/enfermedades.js      # Sección de enfermedades y fichas
+├── js/danoTabaco.js        # Shader del pulmón de fumador (alquitrán, antracosis, enfisema)
+├── js/config.js            # URL y clave pública de Supabase
+├── supabase/esquema.sql    # Tablas perfiles y evaluaciones con seguridad RLS
+├── supabase/CONFIGURAR.md  # Pasos para conectar Supabase
 ├── assets/
 │   ├── modelos/pulmon.glb  # Modelo 3D optimizado (4.6 MB)
+│   ├── texturas/           # Texturas del pulmón de fumador
+│   ├── datos/hotspots_dano.json  # Puntos de daño sobre los pulmones
 │   └── img/logo_uns.png
 ├── vercel.json             # Configuración de despliegue
 └── neumospace.code-workspace
