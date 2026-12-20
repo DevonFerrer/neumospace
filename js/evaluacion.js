@@ -5,9 +5,6 @@ import { exigirSesion, obtenerCliente, obtenerUsuario, alCambiarSesion, escapar,
 
 const $ = (s) => document.querySelector(s);
 const TOTAL = 10;
-// «Mi progreso» vive en su propia pestaña (progreso.html); la página principal solo lo enlaza
-const EN_VISOR = !!document.getElementById('escena');      // true en index.html (tiene el visor 3D)
-const URL_PROGRESO = 'progreso.html';
 const NOMBRES = {
   pulmon_derecho: 'Pulmón derecho', pulmon_izquierdo: 'Pulmón izquierdo',
   traquea: 'Tráquea y bronquios', laringe: 'Laringe e hioides', glandula_tiroides: 'Glándula tiroides',
@@ -283,10 +280,11 @@ function terminar() {
       <div class="repaso-ver">${repasar.map(botonRepaso).join('')}</div></div>` : ''}
     <div class="quiz-pie fin">
       <button class="btn-linea" data-cerrar-quiz>Cerrar</button>
-      ${EN_VISOR ? `<a class="btn-linea" href="${URL_PROGRESO}" target="_blank" rel="noopener">Ver mi progreso ↗</a>` : ''}
+      <button class="btn-linea" id="quiz-ver-progreso">Ver mi progreso</button>
       <button class="btn-roja" id="quiz-otra">Intentar de nuevo</button>
     </div>`;
   $('#quiz-otra').onclick = iniciarEvaluacion;
+  $('#quiz-ver-progreso').onclick = () => { cerrarModal(); mostrarProgreso(); };
   $('#quiz-cuerpo').querySelectorAll('[data-repasar]').forEach(b => b.onclick = () => { cerrarModal(); repasarTema(b.dataset.repasar); });
   ultimoGuardado = { nota, correctas, total: TOTAL, duracion_seg: seg, detalle: respuestas };
   guardar();
@@ -316,11 +314,6 @@ function botonRepaso(t) {
   return `<button class="pill pill-linea pill-chica" data-repasar="${t}">${escapar(texto)}</button>`;
 }
 function repasarTema(t) {
-  if (!EN_VISOR) {                                   // en progreso.html: abrir la página principal en esa acción
-    const q = esEstructura(t) ? `explorar=1&parte=${t}` : t === 'tabaco' ? 'fumador=1' : `ficha=${t}`;
-    location.href = './?' + q;
-    return;
-  }
   if (esEstructura(t)) document.dispatchEvent(new CustomEvent('neumo:ver-parte', { detail: t }));
   else if (t === 'tabaco') document.dispatchEvent(new CustomEvent('neumo:ver-fumador'));
   else document.dispatchEvent(new CustomEvent('neumo:ver-ficha', { detail: t }));
@@ -492,6 +485,21 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && $('#quiz-sig') && !$('#quiz-sig').disabled) { e.preventDefault(); $('#quiz-sig').click(); }
 });
 alCambiarSesion(() => cargarProgreso());
-// Si el estudiante rinde el examen en otra pestaña, el progreso se actualiza al volver a esta
-document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#progreso') && obtenerUsuario()) cargarProgreso(); });
+// «Mi progreso» está en la misma página, oculto hasta que el estudiante lo abre (menú, tarjeta o resultado del examen)
+export function mostrarProgreso() {
+  const sec = $('#mi-progreso'); if (!sec) return;
+  const yaVisible = !sec.hidden;
+  sec.hidden = false;
+  document.querySelectorAll('[data-accion="progreso"]').forEach(b => b.setAttribute('aria-expanded', 'true'));
+  if (!yaVisible || !datosProgreso.length) cargarProgreso();
+  requestAnimationFrame(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+function ocultarProgreso() {
+  const sec = $('#mi-progreso'); if (!sec) return;
+  sec.hidden = true;
+  document.querySelectorAll('[data-accion="progreso"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  $('#evaluacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+document.querySelectorAll('[data-accion="progreso"]').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); mostrarProgreso(); }));
+document.querySelectorAll('[data-cerrar-progreso]').forEach(b => b.addEventListener('click', ocultarProgreso));
 document.addEventListener('neumo:sesion-cerrada', cerrarModal);

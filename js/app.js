@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { exigirSesion, tomarAccionPendiente } from './auth.js';  // cuentas de estudiante (Supabase)
-import { iniciarEvaluacion } from './evaluacion.js?v=11';           // autoevaluación con nota guardada
+import { iniciarEvaluacion } from './evaluacion.js?v=12';           // autoevaluación con nota guardada
 import { aplicarDanoTabaco, INFO_DANO, UMBRAL_VISIBLE } from './danoTabaco.js'; // pulmón de fumador
 import './enfermedades.js';                                     // sección de enfermedades respiratorias
 

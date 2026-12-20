@@ -16,7 +16,7 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/estilos.css?v=13" />
+<link rel="stylesheet" href="css/estilos.css?v=14" />
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -43,7 +43,7 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
     <li><a href="#como-usar">Cómo usar</a></li>
     <li><a href="#enfermedades">Enfermedades</a></li>
     <li><a href="#evaluacion">Autoevaluación</a></li>
-    <li><a href="progreso.html" target="_blank" rel="noopener" class="nav-externo">Mi progreso <span aria-hidden="true">↗</span></a></li>
+    <li><a href="#mi-progreso" data-accion="progreso" aria-controls="mi-progreso" aria-expanded="false">Mi progreso</a></li>
     <li><a href="#acerca">Acerca</a></li>
   </ul>
   <div class="nav-der" id="nav-usuario"></div><!-- botón Ingresar o el estudiante con sesión iniciada -->
@@ -213,14 +213,24 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
       <span class="circ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
     </button>
   </div>
-  <a class="ir-progreso rev" href="progreso.html" target="_blank" rel="noopener">
+  <a class="ir-progreso rev" href="#mi-progreso" data-accion="progreso" aria-controls="mi-progreso" aria-expanded="false">
     <div>
       <span class="etiqueta">Mi progreso</span>
-      <h3>Revisa tu avance en otra pestaña</h3>
+      <h3>Revisa cómo vas avanzando</h3>
       <p>Tu última nota, la mejor, el promedio, la gráfica de evolución, los aciertos por tema, lo que te conviene reforzar y el historial de intentos.</p>
     </div>
-    <span class="pill pill-blanca">Abrir mi progreso <span aria-hidden="true">↗</span></span>
+    <span class="pill pill-blanca">Ver mi progreso <span aria-hidden="true">↓</span></span>
   </a>
+  <!-- Mi progreso: oculto hasta que el estudiante lo abre -->
+  <div class="seccion-progreso" id="mi-progreso" hidden>
+  <div class="progreso">
+    <div class="progreso-cab">
+      <div><span class="etiqueta">Mi progreso</span><h3>Así vas</h3></div>
+      <button class="pill pill-linea pill-chica" type="button" data-cerrar-progreso>Ocultar</button>
+    </div>
+    <div id="progreso"></div>
+  </div>
+  </div>
 </section>
 
 <!-- ================= ACERCA ================= -->
@@ -322,6 +332,6 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=15"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>
