@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { exigirSesion, tomarAccionPendiente } from './auth.js';  // cuentas de estudiante (Supabase)
-import { iniciarEvaluacion } from './evaluacion.js?v=10';           // autoevaluación con nota guardada
+import { iniciarEvaluacion } from './evaluacion.js?v=11';           // autoevaluación con nota guardada
 import { aplicarDanoTabaco, INFO_DANO, UMBRAL_VISIBLE } from './danoTabaco.js'; // pulmón de fumador
 import './enfermedades.js';                                     // sección de enfermedades respiratorias
 
@@ -189,6 +189,13 @@ new GLTFLoader().load(RUTAS_MODELO[i], (gltf) => {
     if (acc === 'evaluar') iniciarEvaluacion();
     if (acc === 'fumador') verPulmonFumador();
   });
+  // Llegadas desde «Mi progreso» (progreso.html): ?fumador=1 abre el pulmón de fumador, ?ficha=id la ficha de la enfermedad
+  if (PARAMS.has('fumador') || PARAMS.has('ficha')) {
+    const ficha = PARAMS.get('ficha');
+    history.replaceState(null, '', location.pathname);
+    if (ficha) setTimeout(() => document.dispatchEvent(new CustomEvent('neumo:ver-ficha', { detail: ficha })), 400);
+    else verPulmonFumador();
+  }
 }, (xhr) => {
   const total = xhr.total || TAM_ESTIMADO;
   const p = Math.min(99, Math.round(xhr.loaded / total * 100));
@@ -1007,7 +1014,7 @@ animar();
 // ------------------------------------------------------------------ Detalles de página
 const nav = document.getElementById('nav');
 addEventListener('scroll', () => nav.classList.toggle('solida', scrollY > 40), { passive: true });
-const enlaces = [...document.querySelectorAll('.nav ul a')];
+const enlaces = [...document.querySelectorAll('.nav ul a[href^="#"]')];   // «Mi progreso» abre otra pestaña
 const secciones = enlaces.map(a => document.querySelector(a.getAttribute('href')));
 const obsNav = new IntersectionObserver((ents) => ents.forEach(e => {
   if (e.isIntersecting) enlaces.forEach(a => a.classList.toggle('activo', a.getAttribute('href') === '#' + e.target.id));

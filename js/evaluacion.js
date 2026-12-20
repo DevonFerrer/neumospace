@@ -5,6 +5,9 @@ import { exigirSesion, obtenerCliente, obtenerUsuario, alCambiarSesion, escapar,
 
 const $ = (s) => document.querySelector(s);
 const TOTAL = 10;
+// «Mi progreso» vive en su propia pestaña (progreso.html); la página principal solo lo enlaza
+const EN_VISOR = !!document.getElementById('escena');      // true en index.html (tiene el visor 3D)
+const URL_PROGRESO = 'progreso.html';
 const NOMBRES = {
   pulmon_derecho: 'Pulmón derecho', pulmon_izquierdo: 'Pulmón izquierdo',
   traquea: 'Tráquea y bronquios', laringe: 'Laringe e hioides', glandula_tiroides: 'Glándula tiroides',
@@ -280,6 +283,7 @@ function terminar() {
       <div class="repaso-ver">${repasar.map(botonRepaso).join('')}</div></div>` : ''}
     <div class="quiz-pie fin">
       <button class="btn-linea" data-cerrar-quiz>Cerrar</button>
+      ${EN_VISOR ? `<a class="btn-linea" href="${URL_PROGRESO}" target="_blank" rel="noopener">Ver mi progreso ↗</a>` : ''}
       <button class="btn-roja" id="quiz-otra">Intentar de nuevo</button>
     </div>`;
   $('#quiz-otra').onclick = iniciarEvaluacion;
@@ -312,6 +316,11 @@ function botonRepaso(t) {
   return `<button class="pill pill-linea pill-chica" data-repasar="${t}">${escapar(texto)}</button>`;
 }
 function repasarTema(t) {
+  if (!EN_VISOR) {                                   // en progreso.html: abrir la página principal en esa acción
+    const q = esEstructura(t) ? `explorar=1&parte=${t}` : t === 'tabaco' ? 'fumador=1' : `ficha=${t}`;
+    location.href = './?' + q;
+    return;
+  }
   if (esEstructura(t)) document.dispatchEvent(new CustomEvent('neumo:ver-parte', { detail: t }));
   else if (t === 'tabaco') document.dispatchEvent(new CustomEvent('neumo:ver-fumador'));
   else document.dispatchEvent(new CustomEvent('neumo:ver-ficha', { detail: t }));
@@ -483,4 +492,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && $('#quiz-sig') && !$('#quiz-sig').disabled) { e.preventDefault(); $('#quiz-sig').click(); }
 });
 alCambiarSesion(() => cargarProgreso());
+// Si el estudiante rinde el examen en otra pestaña, el progreso se actualiza al volver a esta
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#progreso') && obtenerUsuario()) cargarProgreso(); });
 document.addEventListener('neumo:sesion-cerrada', cerrarModal);

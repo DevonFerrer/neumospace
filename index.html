@@ -16,7 +16,7 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/estilos.css?v=11" />
+<link rel="stylesheet" href="css/estilos.css?v=13" />
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -42,7 +42,8 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
     <li><a href="#estructuras">Estructuras</a></li>
     <li><a href="#como-usar">Cómo usar</a></li>
     <li><a href="#enfermedades">Enfermedades</a></li>
-    <li><a href="#evaluacion">Mi progreso</a></li>
+    <li><a href="#evaluacion">Autoevaluación</a></li>
+    <li><a href="progreso.html" target="_blank" rel="noopener" class="nav-externo">Mi progreso <span aria-hidden="true">↗</span></a></li>
     <li><a href="#acerca">Acerca</a></li>
   </ul>
   <div class="nav-der" id="nav-usuario"></div><!-- botón Ingresar o el estudiante con sesión iniciada -->
@@ -200,7 +201,7 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
 <section class="bloque" id="evaluacion" style="padding-top:0">
   <div class="encabezado rev">
     <div><span class="num">05 — AUTOEVALUACIÓN</span><h2>Pon a prueba<br/><span>lo aprendido</span></h2></div>
-    <p>Responde 10 preguntas de opción múltiple sobre las estructuras y las enfermedades. Cada una vale 2 puntos, tu nota se guarda en tu cuenta y aquí ves cómo vas progresando.</p>
+    <p>Responde 10 preguntas de opción múltiple sobre las estructuras y las enfermedades. Cada una vale 2 puntos, tu nota se guarda en tu cuenta y en <b>Mi progreso</b> ves cómo vas avanzando.</p>
   </div>
   <div class="eval-intro eval-barra rev">
     <ul class="eval-puntos">
@@ -212,10 +213,14 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
       <span class="circ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
     </button>
   </div>
-  <div class="progreso rev">
-    <div class="progreso-cab"><h3>Mi progreso</h3></div>
-    <div id="progreso"></div>
-  </div>
+  <a class="ir-progreso rev" href="progreso.html" target="_blank" rel="noopener">
+    <div>
+      <span class="etiqueta">Mi progreso</span>
+      <h3>Revisa tu avance en otra pestaña</h3>
+      <p>Tu última nota, la mejor, el promedio, la gráfica de evolución, los aciertos por tema, lo que te conviene reforzar y el historial de intentos.</p>
+    </div>
+    <span class="pill pill-blanca">Abrir mi progreso <span aria-hidden="true">↗</span></span>
+  </a>
 </section>
 
 <!-- ================= ACERCA ================= -->
@@ -226,9 +231,9 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
     <div>
       <h3>NeumoSpace · PY001</h3>
       <p>Prototipo académico del curso Ingeniería de Software II de la Universidad Nacional del Santa, dirigido a estudiantes de Medicina Humana. Desarrollado por el Equipo InnoMed.</p>
-      <div class="chips"><span>Three.js</span><span>WebGL</span><span>glTF</span><span>Supabase</span><span>Blender</span><span>Unity 6</span><span>AR Foundation</span><span>ARCore</span><span>Figma</span></div>
+      <div class="chips"><span>HTML · CSS · JavaScript</span><span>Three.js</span><span>WebGL</span><span>glTF</span><span>Supabase</span><span>PostgreSQL</span><span>Vercel</span></div>
     </div>
-    <div class="dato-grande"><b>v1.0</b><span>Prototipo · 2026</span></div>
+    <div class="dato-grande"><b>v2.0</b><span>Versión 2.0 · 2026</span></div>
   </div>
 </section>
 
@@ -317,6 +322,6 @@ if (location.hash && !/access_token|error_description/.test(location.hash)) hist
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=14"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

@@ -684,3 +684,19 @@ body.modal-abierto{overflow:hidden}
 .info-dano-item{margin-top:10px}
 .info-dano-item b{display:block;font-size:14px;margin-bottom:3px}
 .info-dano-item p{font-size:13px;line-height:1.5;color:#D2D4D9}
+
+/* «Mi progreso» en su propia pestaña (progreso.html) */
+.nav-externo span{font-size:.9em;opacity:.7;margin-left:2px}
+.ir-progreso{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:clamp(22px,3vw,36px);border-radius:28px;border:1px solid var(--line);
+  background:radial-gradient(70% 140% at 100% 0%,rgba(232,26,64,.16),transparent 60%),linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.01));transition:border-color .25s,transform .25s}
+.ir-progreso:hover{border-color:rgba(232,26,64,.45);transform:translateY(-2px)}
+.ir-progreso h3{margin-top:10px;font-family:var(--display);font-weight:800;font-size:clamp(20px,2.2vw,28px);letter-spacing:-.02em}
+.ir-progreso p{margin-top:8px;max-width:640px;color:#B4B7BE;font-size:15px;line-height:1.55}
+.ir-progreso .pill{flex-shrink:0;white-space:nowrap}
+.pagina-progreso{min-height:100vh;display:flex;flex-direction:column}
+.pagina-progreso .progreso-pagina{flex:1;padding:clamp(110px,14vh,150px) var(--pad) clamp(60px,8vw,110px)}
+.pagina-progreso .encabezado{margin-bottom:36px}
+.pagina-progreso .encabezado h2{font-size:clamp(36px,5vw,72px)}
+.pagina-progreso .encabezado p{max-width:440px;color:var(--muted);line-height:1.6}
+.pagina-progreso .progreso #progreso > .hist-vacio{margin:0}
+@media (max-width:700px){.ir-progreso{flex-direction:column;align-items:flex-start}}

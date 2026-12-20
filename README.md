@@ -35,7 +35,7 @@ Explora el árbol bronquial y los pulmones en 3D: gíralos, mira cómo respiran,
 | 🚬 **Pulmón de fumador** | Botón *Enfermedad*: el mismo modelo pasa de sano a fumador con texturas de alquitrán, antracosis y enfisema; nivel de daño ajustable, animación de 10 s y puntos con explicación. |
 | 🦠 **Enfermedades** | Fichas de cáncer de pulmón, tuberculosis, EPOC, neumonía y asma (síntomas, causas, prevención y tratamiento, con datos de la OMS) y acceso a la zona afectada en 3D. |
 | 📝 **Autoevaluación** | 10 preguntas al azar de un banco de 70 (5 de estructuras y 5 de enfermedades), nota sobre 20 guardada en Supabase. |
-| 📊 **Mi progreso** | Dashboard de cada estudiante: última nota, mejor nota, promedio, gráfica de evolución, aciertos por tema, temas para reforzar e historial. |
+| 📊 **Mi progreso** | Página propia (`progreso.html`, se abre en otra pestaña) con la última nota, mejor nota, promedio, gráfica de evolución, aciertos por tema, temas para reforzar e historial. |
 
 **Estructuras del modelo:** pulmón derecho · pulmón izquierdo · tráquea y bronquios · laringe e hioides · glándula tiroides.
 
@@ -43,12 +43,14 @@ Explora el árbol bronquial y los pulmones en 3D: gíralos, mira cómo respiran,
 
 ```
 neumospace/
-├── index.html              # Estructura de la página
+├── index.html              # Página principal y visor 3D
+├── progreso.html           # Mi progreso (dashboard de cada estudiante)
 ├── favicon.svg             # Ícono de la pestaña (también favicon-32.png y apple-touch-icon.png)
 ├── css/estilos.css         # Diseño oscuro, tarjetas de vidrio, modos presentación/exploración, responsive
 ├── js/app.js               # Visor 3D: Three.js, carga del modelo, respiración, capas, etiquetas, selección
 ├── js/auth.js              # Registro, ingreso y recuperación de contraseña (Supabase Auth)
 ├── js/evaluacion.js        # Autoevaluación: banco de preguntas, nota y dashboard de progreso
+├── js/progreso.js          # Arranque de la página Mi progreso
 ├── js/enfermedades.js      # Sección de enfermedades y fichas
 ├── js/danoTabaco.js        # Shader del pulmón de fumador (alquitrán, antracosis, enfisema)
 ├── js/config.js            # URL y clave pública de Supabase
